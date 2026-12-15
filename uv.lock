@@ -58,7 +58,7 @@ wheels = [
 [[package]]
 name = "carbu-pipeline"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "dbt-postgres" },
     { name = "pandas" },
