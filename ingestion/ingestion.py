@@ -4,6 +4,8 @@ import psycopg
 import requests
 from dotenv import load_dotenv
 from psycopg.types.json import Jsonb
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 URL = (
     "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
@@ -12,8 +14,13 @@ URL = (
 
 
 def extract():
+    policy = Retry(
+        total=3, backoff_factor=2, status_forcelist={429, 500, 502, 503, 504}
+    )
     try:
-        response = requests.get(URL, timeout=180)
+        with requests.Session() as client:
+            client.mount("https://", HTTPAdapter(max_retries=policy))
+            response = client.get(URL, timeout=(2, 8))
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         print(f"Erreur lors de l'appel à l'API : {e}")
@@ -55,9 +62,9 @@ def load(conn, data):
 
 
 if __name__ == "__main__":
+    data = extract()
     load_dotenv()
     connection = connect()
     with connection:
-        data = extract()
         create_table(connection)
         load(connection, data)
