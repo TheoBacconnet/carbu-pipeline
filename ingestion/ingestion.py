@@ -14,7 +14,7 @@ def extract():
         response = requests.get(URL, timeout=180)
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
-        print(f"Erreur de lors de l'appel à l'API : {e}")
+        print(f"Erreur lors de l'appel à l'API : {e}")
         raise
     return response.json()
 
@@ -28,6 +28,20 @@ def connect():
         port=os.environ["POSTGRES_PORT"],
     )
     return conn
+
+
+def create_table(conn):
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            CREATE SCHEMA IF NOT EXISTS raw;
+            CREATE TABLE IF NOT EXISTS raw (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                payload JSONB NOT NULL
+            );
+            """
+        )
 
 
 if __name__ == "__main__":
