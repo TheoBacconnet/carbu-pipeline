@@ -1,3 +1,6 @@
+import os
+
+import psycopg
 import requests
 
 URL = (
@@ -14,6 +17,17 @@ def extract():
         print(f"Erreur de lors de l'appel à l'API : {e}")
         raise
     return response.json()
+
+
+def connect():
+    conn = psycopg.connect(
+        dbname=os.environ["POSTGRES_DB"],
+        user=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+        host=os.environ["POSTGRES_HOST"],
+        port=os.environ["POSTGRES_PORT"],
+    )
+    return conn
 
 
 if __name__ == "__main__":
