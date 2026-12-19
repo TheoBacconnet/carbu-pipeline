@@ -2,6 +2,8 @@ import os
 
 import psycopg
 import requests
+from dotenv import load_dotenv
+from psycopg.types.json import Jsonb
 
 URL = (
     "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
@@ -35,14 +37,27 @@ def create_table(conn):
         cur.execute(
             """
             CREATE SCHEMA IF NOT EXISTS raw;
-            CREATE TABLE IF NOT EXISTS raw (
+            CREATE TABLE IF NOT EXISTS raw.fuel_prices (
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                created_at timestamptz NOT NULL DEFAULT now(),
+                ingested_at timestamptz NOT NULL DEFAULT now(),
                 payload JSONB NOT NULL
-            );
+            )
             """
         )
 
 
+def load(conn, data):
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO raw.fuel_prices (payload) VALUES (%s)",
+            [(Jsonb(station),) for station in data],
+        )
+
+
 if __name__ == "__main__":
-    print(len(extract()))
+    load_dotenv()
+    connection = connect()
+    with connection:
+        data = extract()
+        create_table(connection)
+        load(connection, data)
